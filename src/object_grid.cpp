@@ -2,6 +2,8 @@
 
 #include <utility>
 
+#include "map.hpp"
+
 ObjectGrid::ObjectGrid(int width, int height)
     : width_(width), tiles_(width * height) {}
 

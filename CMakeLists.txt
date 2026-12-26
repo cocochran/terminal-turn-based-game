@@ -12,6 +12,5 @@ endif()
 add_executable(crawler
   src/main.cpp
   src/map.cpp
-  src/map_generator.cpp
   src/object_grid.cpp
 )

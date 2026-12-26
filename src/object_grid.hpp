@@ -3,7 +3,9 @@
 #include <memory>
 #include <vector>
 
-#include "map_object.hpp"
+// Defined in map.hpp, which includes this file.
+class MapObject;
+struct Position;
 
 // The objects on one tile. It grows and shrinks as they come and go.
 using TileObjects = std::vector<std::unique_ptr<MapObject>>;

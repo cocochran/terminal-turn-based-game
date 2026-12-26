@@ -1,0 +1,8 @@
+# Claude files (any letter case, at any depth)
+.claude/
+[Cc][Ll][Aa][Uu][Dd][Ee].[Mm][Dd]
+[Cc][Ll][Aa][Uu][Dd][Ee].local.[Mm][Dd]
+
+# Build output and machine-specific settings
+build/
+CMakeUserPresets.json

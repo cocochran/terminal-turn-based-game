@@ -22,19 +22,31 @@ void Map::set(Position p, Tile tile) {
     tiles_.at(index(p)) = tile;
 }
 
-void Map::addObject(std::unique_ptr<Object> object) {
+void Map::addObject(std::unique_ptr<MapObject> object) {
     objects_.add(std::move(object));
 }
 
-bool Map::moveObject(const Object& object, Position destination) {
+bool Map::moveObject(const MapObject& object, Position destination) {
     if (!contains(destination) || at(destination) == Tile::Wall) return false;
 
-    std::unique_ptr<Object> moving = objects_.remove(object);
+    std::unique_ptr<MapObject> moving = objects_.remove(object);
     if (!moving) return false;  // it isn't on this map
 
     moving->position_ = destination;
     objects_.add(std::move(moving));
     return true;
+}
+
+std::unique_ptr<Item> Map::takeItem(Position p) {
+    for (const auto& object : objects_.at(p)) {
+        // The cast gives nullptr if this object isn't an item.
+        if (Item* item = dynamic_cast<Item*>(object.get())) {
+            // The grid lets go of the item, and a new unique_ptr takes over.
+            objects_.remove(*item).release();
+            return std::unique_ptr<Item>(item);
+        }
+    }
+    return nullptr;
 }
 
 int Map::index(Position p) const {

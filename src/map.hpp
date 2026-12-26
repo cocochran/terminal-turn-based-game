@@ -24,11 +24,15 @@ public:
     void set(Position p, Tile tile);
 
     const ObjectGrid& objects() const { return objects_; }
-    void addObject(std::unique_ptr<Object> object);
+    void addObject(std::unique_ptr<MapObject> object);
 
     // Moves an object to any floor tile. Returns false, and moves nothing, if the
     // destination is a wall or outside the map.
-    bool moveObject(const Object& object, Position destination);
+    bool moveObject(const MapObject& object, Position destination);
+
+    // Takes one item off this tile and hands it to the caller. Returns nullptr if
+    // there are none.
+    std::unique_ptr<Item> takeItem(Position p);
 
 private:
     int index(Position p) const;

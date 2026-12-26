@@ -1,80 +1,71 @@
 #pragma once
 
-#include <memory>
-#include <vector>
+#include <map>
+#include <string>
+#include <utility>
 
-struct Position {
-    int x = 0;
-    int y = 0;
+#include "map_object.hpp"
 
-    bool operator==(const Position&) const = default;
+struct Stats {
+    int strength = 0;
+    int dexterity = 0;
+    int lifeforce = 0;
+    int mental = 0;
+    int cunning = 0;
 };
 
-enum class Direction { North, East, South, West };
-
-// The tile one step away in the given direction. North is up, so y gets smaller.
-inline Position neighbour(Position p, Direction direction) {
-    switch (direction) {
-        case Direction::North: return {p.x, p.y - 1};
-        case Direction::East: return {p.x + 1, p.y};
-        case Direction::South: return {p.x, p.y + 1};
-        case Direction::West: return {p.x - 1, p.y};
-    }
-    return p;
-}
-
-class Map;
-
-// Which object wins when several share a tile, from lowest to highest.
-enum class Priority { Item, Enemy, Player };
-
-// Anything that sits on a tile of the map. This is the base class: it holds what
-// all objects share, and each kind of object below fills in the rest.
+// What everything in the game has, whether it's on the map or in a battle.
 class Object {
 public:
-    explicit Object(Position position) : position_(position) {}
+    explicit Object(std::string name, Stats stats = {})
+        : name_(std::move(name)), stats_(stats) {}
     virtual ~Object() = default;
 
-    Position position() const { return position_; }
-
-    // The character that stands for this object on the map.
-    virtual char symbol() const = 0;
-
-    virtual Priority priority() const = 0;
+    const std::string& name() const { return name_; }
+    const Stats& stats() const { return stats_; }
 
 private:
-    // Only the map may move objects, so an object's position always matches the
-    // tile it is stored on.
-    friend class Map;
-
-    Position position_;
+    std::string name_;
+    Stats stats_;
 };
 
-class Item : public Object {
+enum class ItemType { Mead, Tobacco };
+
+// The name to show the player.
+const char* itemName(ItemType type);
+
+class Item : public Object, public MapObject {
 public:
-    using Object::Object;  // reuse the base class constructor
+    Item(Position position, ItemType type)
+        : Object(itemName(type)), MapObject(position), type_(type) {}
     char symbol() const override { return '!'; }
     Priority priority() const override { return Priority::Item; }
+    ItemType type() const { return type_; }
+
+private:
+    ItemType type_;
 };
 
-class Player : public Object {
+class Player : public Object, public MapObject {
 public:
-    using Object::Object;
+    Player(Position position, std::string name, Stats stats = {})
+        : Object(std::move(name), stats), MapObject(position) {}
     char symbol() const override { return '@'; }
     Priority priority() const override { return Priority::Player; }
 
     // Takes one step. Returns false if something blocks the way.
     bool move(Map& map, Direction direction);
-
-    const std::vector<std::unique_ptr<Item>>& inventory() const { return inventory_; }
+    void add_to_inventory(const Item& item);
+    const std::map<ItemType, int>& inventory() const { return inventory_; }
 
 private:
-    std::vector<std::unique_ptr<Item>> inventory_;  // the items being carried
+    std::map<ItemType, int> inventory_;  // how many of each item are being carried
 };
 
-class Enemy : public Object {
+class Enemy : public Object, public MapObject {
 public:
-    using Object::Object;
+    Enemy(Position position, std::string name, Stats stats = {})
+        : Object(std::move(name), stats), MapObject(position) {}
     char symbol() const override { return 'E'; }
     Priority priority() const override { return Priority::Enemy; }
 };

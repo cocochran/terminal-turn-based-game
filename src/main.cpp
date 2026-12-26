@@ -1,22 +1,25 @@
-#include <iostream>
+#include <curses.h>
+
 #include <memory>
 #include <random>
 #include <utility>
 
 #include "map.hpp"
+#include "object.hpp"
 
 // Shows the whole floor from above. Each tile is two characters wide, because
 // terminal characters are about twice as tall as they are wide.
-void printMap(const Map& map) {
+void drawMap(const Map& map) {
     for (int y = 0; y < map.height(); ++y) {
+        move(y, 0);  // curses takes the row first, then the column
         for (int x = 0; x < map.width(); ++x) {
-            if (const MapObject* object = map.objects().topAt({x, y})) {
-                std::cout << object->symbol() << ' ';
+            if (const Object* object = map.objects().topAt({x, y})) {
+                addch(object->symbol());
+                addch(' ');
             } else {
-                std::cout << (map.at({x, y}) == Tile::Wall ? "##" : "  ");
+                addstr(map.at({x, y}) == Tile::Wall ? "##" : "  ");
             }
         }
-        std::cout << '\n';
     }
 }
 
@@ -33,20 +36,31 @@ int main() {
     Player& player = *newPlayer;
     map.addObject(std::move(newPlayer));
 
-    printMap(map);
-    std::cout << "Move with w, a, s, d and Enter. Quit with q.\n";
+    initscr();             // take over the terminal
+    cbreak();              // get each key right away, without waiting for Enter
+    noecho();              // don't show the keys being typed
+    keypad(stdscr, TRUE);  // report arrow keys as KEY_UP and so on
+    curs_set(0);           // hide the cursor
 
-    char key = ' ';
-    while (std::cin >> key && key != 'q') {
-        bool moved = false;
+    bool blocked = false;
+    while (true) {
+        erase();
+        drawMap(map);
+        mvaddstr(map.height(), 0, "Move with the arrow keys or w, a, s, d. Quit with q.");
+        if (blocked) mvaddstr(map.height() + 1, 0, "A wall blocks the way.");
+        refresh();  // nothing appears on screen until this
+
+        const int key = getch();  // waits for a key
+        if (key == 'q') break;
+
+        blocked = false;
         switch (key) {
-            case 'w': moved = player.move(map, Direction::North); break;
-            case 'a': moved = player.move(map, Direction::West); break;
-            case 's': moved = player.move(map, Direction::South); break;
-            case 'd': moved = player.move(map, Direction::East); break;
-            default: std::cout << "Use w, a, s, d or q.\n"; continue;
+            case 'w': case KEY_UP: blocked = !player.move(map, Direction::North); break;
+            case 'a': case KEY_LEFT: blocked = !player.move(map, Direction::West); break;
+            case 's': case KEY_DOWN: blocked = !player.move(map, Direction::South); break;
+            case 'd': case KEY_RIGHT: blocked = !player.move(map, Direction::East); break;
         }
-        printMap(map);
-        if (!moved) std::cout << "A wall blocks the way.\n";
     }
+
+    endwin();  // give the terminal back
 }

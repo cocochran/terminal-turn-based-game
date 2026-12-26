@@ -3,12 +3,10 @@
 #include <memory>
 #include <vector>
 
-// Defined in map.hpp, which includes this file.
-class MapObject;
-struct Position;
+#include "object.hpp"
 
 // The objects on one tile. It grows and shrinks as they come and go.
-using TileObjects = std::vector<std::unique_ptr<MapObject>>;
+using TileObjects = std::vector<std::unique_ptr<Object>>;
 
 // Keeps track of which objects are on which tile of the map.
 class ObjectGrid {
@@ -16,17 +14,17 @@ public:
     ObjectGrid(int width, int height);
 
     // Puts an object on the tile at its own position.
-    void add(std::unique_ptr<MapObject> object);
+    void add(std::unique_ptr<Object> object);
 
     // Takes an object off its tile and hands it to the caller. Returns nullptr
     // if it isn't in the grid.
-    std::unique_ptr<MapObject> remove(const MapObject& object);
+    std::unique_ptr<Object> remove(const Object& object);
 
     // Everything on this tile, in no particular order.
     const TileObjects& at(Position p) const;
 
     // The object with the highest priority on this tile, or nullptr if it's empty.
-    const MapObject* topAt(Position p) const;
+    const Object* topAt(Position p) const;
 
 private:
     int index(Position p) const;

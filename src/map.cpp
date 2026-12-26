@@ -4,10 +4,6 @@
 #include <array>
 #include <utility>
 
-bool Player::move(Map& map, Direction direction) {
-    return map.moveObject(*this, neighbour(position(), direction));
-}
-
 Map::Map(int width, int height)
     : width_(width),
       height_(height),
@@ -26,14 +22,14 @@ void Map::set(Position p, Tile tile) {
     tiles_.at(index(p)) = tile;
 }
 
-void Map::addObject(std::unique_ptr<MapObject> object) {
+void Map::addObject(std::unique_ptr<Object> object) {
     objects_.add(std::move(object));
 }
 
-bool Map::moveObject(const MapObject& object, Position destination) {
+bool Map::moveObject(const Object& object, Position destination) {
     if (!contains(destination) || at(destination) == Tile::Wall) return false;
 
-    std::unique_ptr<MapObject> moving = objects_.remove(object);
+    std::unique_ptr<Object> moving = objects_.remove(object);
     if (!moving) return false;  // it isn't on this map
 
     moving->position_ = destination;

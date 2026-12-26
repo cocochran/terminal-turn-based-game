@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(DungeonCrawler LANGUAGES CXX)
+project(DungeonCrawler LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,8 +9,36 @@ if(MINGW)
   add_link_options(-static)
 endif()
 
+# Curses draws the screen and reads single key presses. Windows has no ncurses, so
+# there we download and build PDCurses, which has the same functions.
+if(WIN32)
+  include(FetchContent)
+  FetchContent_Declare(pdcurses
+    GIT_REPOSITORY https://github.com/wmcbrine/PDCurses.git
+    GIT_TAG 3.9
+    GIT_SHALLOW TRUE
+  )
+  FetchContent_MakeAvailable(pdcurses)
+  file(GLOB PDCURSES_SOURCES
+    ${pdcurses_SOURCE_DIR}/pdcurses/*.c
+    ${pdcurses_SOURCE_DIR}/wincon/*.c
+  )
+  add_library(curses STATIC ${PDCURSES_SOURCES})
+  target_include_directories(curses SYSTEM PUBLIC ${pdcurses_SOURCE_DIR})
+  target_link_libraries(curses PUBLIC user32 advapi32 winmm)
+else()
+  find_package(Curses REQUIRED)
+  add_library(curses INTERFACE)
+  target_include_directories(curses SYSTEM INTERFACE ${CURSES_INCLUDE_DIRS})
+  target_link_libraries(curses INTERFACE ${CURSES_LIBRARIES})
+  # Without this, ncurses defines a macro named "move" that breaks Player::move.
+  target_compile_definitions(curses INTERFACE NCURSES_NOMACROS)
+endif()
+
 add_executable(crawler
   src/main.cpp
   src/map.cpp
+  src/object.cpp
   src/object_grid.cpp
 )
+target_link_libraries(crawler PRIVATE curses)

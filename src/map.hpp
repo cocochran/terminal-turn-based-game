@@ -4,7 +4,8 @@
 #include <random>
 #include <vector>
 
-#include "object.hpp"
+#include "item.hpp"
+#include "map_object.hpp"
 #include "object_grid.hpp"
 
 enum class Tile { Wall, Floor };

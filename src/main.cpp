@@ -4,8 +4,10 @@
 #include <random>
 #include <utility>
 
+#include "enemy.hpp"
+#include "item.hpp"
 #include "map.hpp"
-#include "object.hpp"
+#include "player.hpp"
 
 // Shows the whole floor from above. Each tile is two characters wide, because
 // terminal characters are about twice as tall as they are wide.
@@ -31,7 +33,8 @@ int main() {
     map.addObject(std::make_unique<Item>(Position{15, 7}, ItemType::Mead));
     map.addObject(std::make_unique<Item>(Position{5, 3}, ItemType::Mead));
     map.addObject(std::make_unique<Item>(Position{1, 7}, ItemType::Tobacco));
-    map.addObject(std::make_unique<Enemy>(Position{29, 15}, "Enemy"));
+    map.addObject(std::make_unique<Wolf>(Position{29, 1}));
+    map.addObject(std::make_unique<Goblin>(Position{29, 15}));
 
     // The map owns the player. We keep a reference so we can tell it to move.
     auto newPlayer = std::make_unique<Player>(Position{1, 1}, "Player");

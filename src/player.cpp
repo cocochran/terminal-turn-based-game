@@ -1,14 +1,6 @@
-#include "object.hpp"
+#include "player.hpp"
 
 #include "map.hpp"
-
-const char* itemName(ItemType type) {
-    switch (type) {
-        case ItemType::Mead: return "Mead";
-        case ItemType::Tobacco: return "Tobacco";
-    }
-    return "?";
-}
 
 bool Player::move(Map& map, Direction direction) {
     return map.moveObject(*this, neighbour(position(), direction));

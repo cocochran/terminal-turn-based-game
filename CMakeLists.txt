@@ -36,9 +36,10 @@ else()
 endif()
 
 add_executable(crawler
+  src/item.cpp
   src/main.cpp
   src/map.cpp
-  src/object.cpp
   src/object_grid.cpp
+  src/player.cpp
 )
 target_link_libraries(crawler PRIVATE curses)

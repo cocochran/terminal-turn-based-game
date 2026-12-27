@@ -1,7 +1,7 @@
 #pragma once
 
-#include "map_object.hpp"
-#include "object.hpp"
+#include "game_objects/map_object.hpp"
+#include "game_objects/object.hpp"
 
 // The way to the next floor. It only marks the spot: main builds the new floor
 // when the player steps here.

@@ -4,7 +4,7 @@
 #include <string>
 #include <utility>
 
-#include "object.hpp"
+#include "game_objects/object.hpp"
 
 // Anything that can take part in a battle. It adds health to what every object has.
 class Fighter : public Object {

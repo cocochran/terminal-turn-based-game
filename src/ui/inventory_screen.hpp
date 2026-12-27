@@ -1,6 +1,6 @@
 #pragma once
 
-#include "player.hpp"
+#include "game_objects/player.hpp"
 
 // Lists what the player carries, nine items at a time. The up and down arrow keys
 // scroll to the rest, and the number keys put an item on. Returns true if the

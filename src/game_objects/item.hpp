@@ -2,8 +2,8 @@
 
 #include <optional>
 
-#include "map_object.hpp"
-#include "object.hpp"
+#include "game_objects/map_object.hpp"
+#include "game_objects/object.hpp"
 
 enum class ItemType { Mead, Tobacco, Helmet, Breastplate, Greaves, Boots };
 

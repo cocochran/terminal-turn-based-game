@@ -1,11 +1,11 @@
-#include "battle.hpp"
+#include "ui/battle.hpp"
 
 #include <curses.h>
 
 #include <string>
 
-#include "keyboard.hpp"
-#include "menu.hpp"
+#include "ui/keyboard.hpp"
+#include "ui/menu.hpp"
 
 namespace {
 

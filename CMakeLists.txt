@@ -34,20 +34,23 @@ else()
   add_library(curses INTERFACE)
   target_include_directories(curses SYSTEM INTERFACE ${CURSES_INCLUDE_DIRS})
   target_link_libraries(curses INTERFACE ${CURSES_LIBRARIES})
-  # Without this, ncurses defines a macro named "move" that breaks Player::move.
+  # Without this, ncurses defines a macro named "move" that breaks std::move.
   target_compile_definitions(curses INTERFACE NCURSES_NOMACROS)
 endif()
 
 add_executable(crawler
-  src/battle.cpp
-  src/equipment_screen.cpp
-  src/inventory_screen.cpp
-  src/item.cpp
-  src/keyboard.cpp
+  src/game_objects/item.cpp
+  src/game_objects/player.cpp
   src/main.cpp
-  src/map.cpp
-  src/menu.cpp
-  src/object_grid.cpp
-  src/player.cpp
+  src/map_generation/map.cpp
+  src/map_generation/object_grid.cpp
+  src/ui/battle.cpp
+  src/ui/equipment_screen.cpp
+  src/ui/first_person_view.cpp
+  src/ui/inventory_screen.cpp
+  src/ui/keyboard.cpp
+  src/ui/menu.cpp
 )
+# Includes are written from src, e.g. "game_objects/player.hpp".
+target_include_directories(crawler PRIVATE src)
 target_link_libraries(crawler PRIVATE curses)

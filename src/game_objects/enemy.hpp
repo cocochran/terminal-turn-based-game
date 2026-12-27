@@ -3,8 +3,8 @@
 #include <string>
 #include <utility>
 
-#include "fighter.hpp"
-#include "map_object.hpp"
+#include "game_objects/fighter.hpp"
+#include "game_objects/map_object.hpp"
 
 // What all enemies share. Each kind of enemy below adds its own symbol and stats.
 class Enemy : public Fighter, public MapObject {

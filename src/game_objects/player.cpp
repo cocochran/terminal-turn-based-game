@@ -1,9 +1,9 @@
-#include "player.hpp"
+#include "game_objects/player.hpp"
 
-#include "map.hpp"
+#include "map_generation/map.hpp"
 
-bool Player::move(Map& map, Direction direction) {
-    return map.moveObject(*this, neighbour(position(), direction));
+bool Player::moveForward(Map& map) {
+    return map.moveObject(*this, neighbour(position(), facing_));
 }
 
 void Player::add_to_inventory(const Item& item) {

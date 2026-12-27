@@ -7,7 +7,16 @@ struct Position {
     bool operator==(const Position&) const = default;
 };
 
+// In clockwise order, which the turning functions below rely on.
 enum class Direction { North, East, South, West };
+
+inline Direction clockwise(Direction direction) {
+    return static_cast<Direction>((static_cast<int>(direction) + 1) % 4);
+}
+
+inline Direction counterclockwise(Direction direction) {
+    return static_cast<Direction>((static_cast<int>(direction) + 3) % 4);
+}
 
 // The tile one step away in the given direction. North is up, so y gets smaller.
 inline Position neighbour(Position p, Direction direction) {

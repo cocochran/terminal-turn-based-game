@@ -1,12 +1,12 @@
-#include "equipment_screen.hpp"
+#include "ui/equipment_screen.hpp"
 
 #include <curses.h>
 
 #include <algorithm>
 #include <string>
 
-#include "body_art.hpp"
-#include "keyboard.hpp"
+#include "ui/body_art.hpp"
+#include "ui/keyboard.hpp"
 
 namespace {
 

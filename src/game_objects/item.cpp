@@ -1,4 +1,4 @@
-#include "item.hpp"
+#include "game_objects/item.hpp"
 
 const char* itemName(ItemType type) {
     switch (type) {

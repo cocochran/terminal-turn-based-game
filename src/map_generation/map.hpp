@@ -4,9 +4,9 @@
 #include <random>
 #include <vector>
 
-#include "item.hpp"
-#include "map_object.hpp"
-#include "object_grid.hpp"
+#include "game_objects/item.hpp"
+#include "game_objects/map_object.hpp"
+#include "map_generation/object_grid.hpp"
 
 class Enemy;
 

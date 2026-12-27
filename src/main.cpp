@@ -6,18 +6,30 @@
 #include <random>
 #include <utility>
 
-#include "battle.hpp"
-#include "enemy.hpp"
-#include "exit.hpp"
-#include "item.hpp"
-#include "keyboard.hpp"
-#include "map.hpp"
-#include "menu.hpp"
-#include "player.hpp"
+#include "game_objects/enemy.hpp"
+#include "game_objects/exit.hpp"
+#include "game_objects/item.hpp"
+#include "game_objects/player.hpp"
+#include "map_generation/map.hpp"
+#include "ui/battle.hpp"
+#include "ui/first_person_view.hpp"
+#include "ui/keyboard.hpp"
+#include "ui/menu.hpp"
+
+// An arrow pointing the way the player is facing.
+char facingSymbol(Direction direction) {
+    switch (direction) {
+        case Direction::North: return '^';
+        case Direction::East: return '>';
+        case Direction::South: return 'v';
+        case Direction::West: return '<';
+    }
+    return '?';
+}
 
 // Shows the whole floor from above. Each tile is two characters wide, because
 // terminal characters are about twice as tall as they are wide.
-void drawMap(const Map& map) {
+void drawMap(const Map& map, const Player& player) {
     for (int y = 0; y < map.height(); ++y) {
         move(y, 0);  // curses takes the row first, then the column
         for (int x = 0; x < map.width(); ++x) {
@@ -29,6 +41,10 @@ void drawMap(const Map& map) {
             }
         }
     }
+
+    // The arrow goes in the second half of the player's tile.
+    const Position p = player.position();
+    mvaddch(p.y, p.x * 2 + 1, facingSymbol(player.facing()));
 }
 
 // Where the player starts on every floor.
@@ -73,10 +89,23 @@ int main() {
     bool blocked = false;
     while (true) {
         erase();
-        drawMap(map);
-        mvaddstr(map.height(), 0, "Move with the arrow keys or w, a, s, d. Inventory: i. Quit: q.");
+        drawMap(map, player);
+
+        // The first-person view goes to the right of the map.
+        const int viewLeft = map.width() * 2 + 2;
+        const bool viewFits = COLS >= viewLeft + kViewWidth;
+        if (viewFits) {
+            drawFirstPersonView(map, player, 0, viewLeft);
+            drawCompass(player.facing(), kViewHeight + 1, viewLeft);
+        }
+
+        mvaddstr(map.height(), 0, "Forward: up or w. Turn: left/right or a, d. Menu: i. Quit: q.");
         mvprintw(map.height() + 1, 0, "Floor %d.", floor);
         if (blocked) mvaddstr(map.height() + 2, 0, "A wall blocks the way.");
+        if (!viewFits) {
+            mvprintw(map.height() + 3, 0, "Widen the window to %d columns for the 3D view.",
+                     viewLeft + kViewWidth);
+        }
         refresh();  // nothing appears on screen until this
 
         const int key = readKey();  // waits for a key
@@ -85,10 +114,9 @@ int main() {
         const Position before = player.position();
         blocked = false;
         switch (key) {
-            case 'w': case KEY_UP: blocked = !player.move(map, Direction::North); break;
-            case 'a': case KEY_LEFT: blocked = !player.move(map, Direction::West); break;
-            case 's': case KEY_DOWN: blocked = !player.move(map, Direction::South); break;
-            case 'd': case KEY_RIGHT: blocked = !player.move(map, Direction::East); break;
+            case 'w': case KEY_UP: blocked = !player.moveForward(map); break;
+            case 'a': case KEY_LEFT: player.turnLeft(); break;
+            case 'd': case KEY_RIGHT: player.turnRight(); break;
             case 'i': showMenu(player); break;
         }
 

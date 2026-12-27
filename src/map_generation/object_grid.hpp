@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "map_object.hpp"
+#include "game_objects/map_object.hpp"
 
 // The objects on one tile. It grows and shrinks as they come and go.
 using TileObjects = std::vector<std::unique_ptr<MapObject>>;

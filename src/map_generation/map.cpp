@@ -1,11 +1,11 @@
-#include "map.hpp"
+#include "map_generation/map.hpp"
 
 #include <algorithm>
 #include <array>
 #include <utility>
 
-#include "enemy.hpp"
-#include "exit.hpp"
+#include "game_objects/enemy.hpp"
+#include "game_objects/exit.hpp"
 
 Map::Map(int width, int height)
     : width_(width),

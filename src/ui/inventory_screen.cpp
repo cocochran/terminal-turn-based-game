@@ -1,4 +1,4 @@
-#include "inventory_screen.hpp"
+#include "ui/inventory_screen.hpp"
 
 #include <curses.h>
 
@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include "keyboard.hpp"
+#include "ui/keyboard.hpp"
 
 bool showInventory(Player& player) {
     constexpr int kRows = 3;

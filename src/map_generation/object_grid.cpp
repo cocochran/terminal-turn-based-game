@@ -1,4 +1,4 @@
-#include "object_grid.hpp"
+#include "map_generation/object_grid.hpp"
 
 #include <utility>
 

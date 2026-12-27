@@ -1,7 +1,7 @@
-#include "menu.hpp"
+#include "ui/menu.hpp"
 
-#include "equipment_screen.hpp"
-#include "inventory_screen.hpp"
+#include "ui/equipment_screen.hpp"
+#include "ui/inventory_screen.hpp"
 
 void showMenu(Player& player) {
     // Each screen returns true to switch to the other one, or false to close.

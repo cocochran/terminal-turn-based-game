@@ -1,4 +1,4 @@
-#include "keyboard.hpp"
+#include "ui/keyboard.hpp"
 
 #include <curses.h>
 

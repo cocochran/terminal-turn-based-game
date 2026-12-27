@@ -4,9 +4,9 @@
 #include <string>
 #include <utility>
 
-#include "fighter.hpp"
-#include "item.hpp"
-#include "map_object.hpp"
+#include "game_objects/fighter.hpp"
+#include "game_objects/item.hpp"
+#include "game_objects/map_object.hpp"
 
 class Player : public Fighter, public MapObject {
 public:
@@ -15,8 +15,13 @@ public:
     char symbol() const override { return '@'; }
     Priority priority() const override { return Priority::Player; }
 
-    // Takes one step. Returns false if something blocks the way.
-    bool move(Map& map, Direction direction);
+    Direction facing() const { return facing_; }
+    void turnLeft() { facing_ = counterclockwise(facing_); }
+    void turnRight() { facing_ = clockwise(facing_); }
+
+    // Takes one step in the direction the player is facing. Returns false if
+    // something blocks the way.
+    bool moveForward(Map& map);
     void add_to_inventory(const Item& item);
     const std::map<ItemType, int>& inventory() const { return inventory_; }
 
@@ -31,6 +36,7 @@ public:
     int armor() const override;
 
 private:
+    Direction facing_ = Direction::East;
     std::map<ItemType, int> inventory_;  // how many of each item are being carried
     std::map<Slot, ItemType> equipment_;
 };

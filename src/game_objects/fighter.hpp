@@ -17,6 +17,13 @@ public:
     int maxHealth() const { return stats().lifeforce * kHealthPerLifeforce; }
     bool isAlive() const { return health_ > 0; }
 
+    // Gives health back, up to the maximum. Returns how much was really gained.
+    int heal(int amount) {
+        const int before = health_;
+        health_ = std::min(maxHealth(), health_ + amount);
+        return health_ - before;
+    }
+
     // The percentage of damage this fighter blocks.
     virtual int armor() const { return 0; }
 

@@ -9,18 +9,34 @@
 
 #include "ui/keyboard.hpp"
 
+namespace {
+
+// Drinks or puts on an item, and returns a line describing what happened.
+std::string useItem(Player& player, ItemType type) {
+    const std::string name = itemName(type);
+    if (healingOf(type) > 0) {
+        const int healed = player.drink(type);
+        if (healed == 0) return "You're already at full health.";
+        return "You drink: " + name + ". You recover " + std::to_string(healed) + " HP.";
+    }
+    if (player.equip(type)) return "You put on: " + name + ".";
+    return name + " can't be used.";
+}
+
+}  // namespace
+
 bool showInventory(Player& player) {
     constexpr int kRows = 3;
     constexpr int kColumns = 3;
     constexpr int kPerPage = kRows * kColumns;
-    constexpr int kColumnWidth = 20;
+    constexpr int kColumnWidth = 26;
 
     int page = 0;
     std::string message;
 
     while (true) {
         // A map can't be indexed by number, so copy it into a vector. This happens
-        // every time around, because putting something on changes the inventory.
+        // every time around, because using something changes the inventory.
         const std::vector<std::pair<ItemType, int>> items(player.inventory().begin(),
                                                           player.inventory().end());
         const int count = static_cast<int>(items.size());
@@ -28,7 +44,7 @@ bool showInventory(Player& player) {
         page = std::min(page, pages - 1);
 
         erase();
-        mvaddstr(1, 2, "INVENTORY");
+        mvprintw(1, 2, "INVENTORY   HP %d/%d", player.health(), player.maxHealth());
         if (count == 0) mvaddstr(3, 2, "You aren't carrying anything.");
 
         // Fill each column from top to bottom before starting the next one.
@@ -47,7 +63,7 @@ bool showInventory(Player& player) {
                      page + 1, pages);
         }
         mvaddstr(9, 2, message.c_str());
-        mvaddstr(11, 2, "Press a number to wear that item.");
+        mvaddstr(11, 2, "Press a number to use or wear that item.");
         mvaddstr(LINES - 2, 2, "Left arrow: worn");
         mvaddstr(LINES - 1, 2, "i: close");
         refresh();
@@ -56,11 +72,7 @@ bool showInventory(Player& player) {
         message.clear();
         if (key >= '1' && key <= '9') {
             const int chosen = first + (key - '1');
-            if (chosen < last) {
-                const std::string name = itemName(items[chosen].first);
-                message = player.equip(items[chosen].first) ? "You put on: " + name + "."
-                                                            : name + " can't be worn.";
-            }
+            if (chosen < last) message = useItem(player, items[chosen].first);
         }
         switch (key) {
             case KEY_UP: page = std::max(page - 1, 0); break;

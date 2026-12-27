@@ -8,6 +8,8 @@ const char* itemName(ItemType type) {
         case ItemType::Breastplate: return "Breastplate";
         case ItemType::Greaves: return "Greaves";
         case ItemType::Boots: return "Boots";
+        case ItemType::MinorHealthPotion: return "Minor Health Potion";
+        case ItemType::MajorHealthPotion: return "Major Health Potion";
     }
     return "?";
 }
@@ -29,6 +31,14 @@ std::optional<Slot> slotFor(ItemType type) {
         case ItemType::Greaves: return Slot::Legs;
         case ItemType::Boots: return Slot::Feet;
         default: return std::nullopt;
+    }
+}
+
+int healingOf(ItemType type) {
+    switch (type) {
+        case ItemType::MinorHealthPotion: return 8;
+        case ItemType::MajorHealthPotion: return 20;
+        default: return 0;
     }
 }
 

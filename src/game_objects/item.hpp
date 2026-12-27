@@ -5,7 +5,16 @@
 #include "game_objects/map_object.hpp"
 #include "game_objects/object.hpp"
 
-enum class ItemType { Mead, Tobacco, Helmet, Breastplate, Greaves, Boots };
+enum class ItemType {
+    Mead,
+    Tobacco,
+    Helmet,
+    Breastplate,
+    Greaves,
+    Boots,
+    MinorHealthPotion,
+    MajorHealthPotion,
+};
 
 // The places on the body where something can be worn.
 enum class Slot { Head, Torso, Legs, Feet };
@@ -19,6 +28,9 @@ std::optional<Slot> slotFor(ItemType type);
 
 // The percentage of damage this item blocks while it is worn.
 int armorOf(ItemType type);
+
+// How much health drinking this item gives back. 0 if it isn't a health potion.
+int healingOf(ItemType type);
 
 class Item : public Object, public MapObject {
 public:

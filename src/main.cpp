@@ -52,7 +52,7 @@ constexpr Position kStart{1, 1};
 
 // Builds a new floor with everything on it except the player.
 Map makeFloor(std::mt19937& rng) {
-    Map map = generateMap(31, 17, rng, 0.08);
+    Map map = generateMap(31, 17, rng, 0.4);
 
     // Fixed places for now. Tiles with two odd coordinates are always floor.
     map.addObject(std::make_unique<Item>(Position{15, 7}, ItemType::Mead));
@@ -62,6 +62,8 @@ Map makeFloor(std::mt19937& rng) {
     map.addObject(std::make_unique<Item>(Position{13, 11}, ItemType::Breastplate));
     map.addObject(std::make_unique<Item>(Position{5, 13}, ItemType::Greaves));
     map.addObject(std::make_unique<Item>(Position{21, 5}, ItemType::Boots));
+    map.addObject(std::make_unique<Item>(Position{9, 9}, ItemType::MinorHealthPotion));
+    map.addObject(std::make_unique<Item>(Position{23, 13}, ItemType::MajorHealthPotion));
     map.addObject(std::make_unique<Wolf>(Position{29, 1}));
     map.addObject(std::make_unique<Goblin>(Position{29, 15}));
     map.addObject(std::make_unique<Exit>(Position{29, 9}));
@@ -100,7 +102,8 @@ int main() {
         }
 
         mvaddstr(map.height(), 0, "Forward: up or w. Turn: left/right or a, d. Menu: i. Quit: q.");
-        mvprintw(map.height() + 1, 0, "Floor %d.", floor);
+        mvprintw(map.height() + 1, 0, "Floor %d.  HP %d/%d", floor, player.health(),
+                 player.maxHealth());
         if (blocked) mvaddstr(map.height() + 2, 0, "A wall blocks the way.");
         if (!viewFits) {
             mvprintw(map.height() + 3, 0, "Widen the window to %d columns for the 3D view.",
@@ -116,6 +119,7 @@ int main() {
         switch (key) {
             case 'w': case KEY_UP: blocked = !player.moveForward(map); break;
             case 'a': case KEY_LEFT: player.turnLeft(); break;
+            case 's': case KEY_DOWN: blocked = !player.moveBackward(map); break;
             case 'd': case KEY_RIGHT: player.turnRight(); break;
             case 'i': showMenu(player); break;
         }

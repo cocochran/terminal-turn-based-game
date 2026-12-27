@@ -8,6 +8,8 @@
 #include "map_object.hpp"
 #include "object_grid.hpp"
 
+class Enemy;
+
 enum class Tile { Wall, Floor };
 
 // One floor of the dungeon: a grid of tiles, and the objects on them. (0, 0) is
@@ -27,6 +29,13 @@ public:
     const ObjectGrid& objects() const { return objects_; }
     void addObject(std::unique_ptr<MapObject> object);
 
+    // The same, but puts the object on the given tile first.
+    void addObject(std::unique_ptr<MapObject> object, Position p);
+
+    // Takes an object off the map and hands it to the caller. Returns nullptr if
+    // it isn't on this map.
+    std::unique_ptr<MapObject> removeObject(const MapObject& object);
+
     // Moves an object to any floor tile. Returns false, and moves nothing, if the
     // destination is a wall or outside the map.
     bool moveObject(const MapObject& object, Position destination);
@@ -34,6 +43,12 @@ public:
     // Takes one item off this tile and hands it to the caller. Returns nullptr if
     // there are none.
     std::unique_ptr<Item> takeItem(Position p);
+
+    // The enemy on this tile, or nullptr if there is none. It stays on the map.
+    Enemy* enemyAt(Position p);
+
+    // Whether there is an exit on this tile.
+    bool hasExit(Position p) const;
 
 private:
     int index(Position p) const;

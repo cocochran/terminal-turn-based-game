@@ -4,6 +4,9 @@
 #include <array>
 #include <utility>
 
+#include "enemy.hpp"
+#include "exit.hpp"
+
 Map::Map(int width, int height)
     : width_(width),
       height_(height),
@@ -24,6 +27,15 @@ void Map::set(Position p, Tile tile) {
 
 void Map::addObject(std::unique_ptr<MapObject> object) {
     objects_.add(std::move(object));
+}
+
+void Map::addObject(std::unique_ptr<MapObject> object, Position p) {
+    object->position_ = p;
+    objects_.add(std::move(object));
+}
+
+std::unique_ptr<MapObject> Map::removeObject(const MapObject& object) {
+    return objects_.remove(object);
 }
 
 bool Map::moveObject(const MapObject& object, Position destination) {
@@ -47,6 +59,20 @@ std::unique_ptr<Item> Map::takeItem(Position p) {
         }
     }
     return nullptr;
+}
+
+Enemy* Map::enemyAt(Position p) {
+    for (const auto& object : objects_.at(p)) {
+        if (Enemy* enemy = dynamic_cast<Enemy*>(object.get())) return enemy;
+    }
+    return nullptr;
+}
+
+bool Map::hasExit(Position p) const {
+    for (const auto& object : objects_.at(p)) {
+        if (dynamic_cast<const Exit*>(object.get())) return true;
+    }
+    return false;
 }
 
 int Map::index(Position p) const {

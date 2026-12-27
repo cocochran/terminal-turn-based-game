@@ -1,12 +1,24 @@
 #pragma once
 
+#include <optional>
+
 #include "map_object.hpp"
 #include "object.hpp"
 
-enum class ItemType { Mead, Tobacco };
+enum class ItemType { Mead, Tobacco, Helmet, Breastplate, Greaves, Boots };
+
+// The places on the body where something can be worn.
+enum class Slot { Head, Torso, Legs, Feet };
 
 // The name to show the player.
 const char* itemName(ItemType type);
+const char* slotName(Slot slot);
+
+// Where this item is worn, or nothing if it can't be.
+std::optional<Slot> slotFor(ItemType type);
+
+// The percentage of damage this item blocks while it is worn.
+int armorOf(ItemType type);
 
 class Item : public Object, public MapObject {
 public:

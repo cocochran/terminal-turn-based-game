@@ -25,8 +25,11 @@ if(WIN32)
   )
   add_library(curses STATIC ${PDCURSES_SOURCES})
   target_include_directories(curses SYSTEM PUBLIC ${pdcurses_SOURCE_DIR})
+  # Lets us draw characters outside plain ASCII, written as UTF-8.
+  target_compile_definitions(curses PUBLIC PDC_WIDE PDC_FORCE_UTF8)
   target_link_libraries(curses PUBLIC user32 advapi32 winmm)
 else()
+  set(CURSES_NEED_WIDE TRUE)  # for characters outside plain ASCII
   find_package(Curses REQUIRED)
   add_library(curses INTERFACE)
   target_include_directories(curses SYSTEM INTERFACE ${CURSES_INCLUDE_DIRS})
@@ -36,9 +39,14 @@ else()
 endif()
 
 add_executable(crawler
+  src/battle.cpp
+  src/equipment_screen.cpp
+  src/inventory_screen.cpp
   src/item.cpp
+  src/keyboard.cpp
   src/main.cpp
   src/map.cpp
+  src/menu.cpp
   src/object_grid.cpp
   src/player.cpp
 )

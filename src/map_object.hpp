@@ -23,7 +23,7 @@ inline Position neighbour(Position p, Direction direction) {
 class Map;
 
 // Which object wins when several share a tile, from lowest to highest.
-enum class Priority { Item, Enemy, Player };
+enum class Priority { Exit, Item, Enemy, Player };
 
 // The interface the map uses. Anything that can sit on a tile inherits from this,
 // and the map knows nothing else about it.

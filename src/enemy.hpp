@@ -3,14 +3,14 @@
 #include <string>
 #include <utility>
 
+#include "fighter.hpp"
 #include "map_object.hpp"
-#include "object.hpp"
 
 // What all enemies share. Each kind of enemy below adds its own symbol and stats.
-class Enemy : public Object, public MapObject {
+class Enemy : public Fighter, public MapObject {
 public:
-    Enemy(Position position, std::string name, Stats stats = {})
-        : Object(std::move(name), stats), MapObject(position) {}
+    Enemy(Position position, std::string name, Stats stats)
+        : Fighter(std::move(name), stats), MapObject(position) {}
     Priority priority() const override { return Priority::Enemy; }
 };
 

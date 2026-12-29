@@ -27,17 +27,19 @@ char facingSymbol(Direction direction) {
     return '?';
 }
 
-// Shows the whole floor from above. Each tile is two characters wide, because
-// terminal characters are about twice as tall as they are wide.
+// Shows the explored part of the floor from above. Each tile is two characters
+// wide, because terminal characters are about twice as tall as they are wide.
 void drawMap(const Map& map, const Player& player) {
     for (int y = 0; y < map.height(); ++y) {
         move(y, 0);  // curses takes the row first, then the column
         for (int x = 0; x < map.width(); ++x) {
-            if (const MapObject* object = map.objects().topAt({x, y})) {
+            if (!map.isExplored({x, y})) {
+                addstr("  ");
+            } else if (const MapObject* object = map.objects().topAt({x, y})) {
                 addch(object->symbol());
                 addch(' ');
             } else {
-                addstr(map.at({x, y}) == Tile::Wall ? "##" : "  ");
+                addstr(map.at({x, y}) == Tile::Wall ? "##" : ". ");
             }
         }
     }
@@ -77,7 +79,9 @@ int main() {
     int floor = 1;
 
     // The map owns the player. We keep a reference so we can tell it to move.
-    auto newPlayer = std::make_unique<Player>(kStart, "Player", Stats{.strength = 5, .lifeforce = 5});
+    const Stats baseStats{
+        .strength = 5, .dexterity = 5, .lifeforce = 5, .mental = 5, .cunning = 5};
+    auto newPlayer = std::make_unique<Player>(kStart, "Player", baseStats);
     Player& player = *newPlayer;
     map.addObject(std::move(newPlayer));
 
@@ -90,6 +94,8 @@ int main() {
 
     bool blocked = false;
     while (true) {
+        player.look(map);
+
         erase();
         drawMap(map, player);
 
@@ -133,7 +139,7 @@ int main() {
         // the enemy's tile would start it again.
         if (player.position() != before) {
             if (Enemy* enemy = map.enemyAt(player.position())) {
-                runBattle(player, *enemy);
+                runBattle(player, *enemy, rng);
                 if (!player.isAlive()) break;  // game over
                 if (!enemy->isAlive()) map.removeObject(*enemy);
             }

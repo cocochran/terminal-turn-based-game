@@ -13,6 +13,30 @@ bool Player::moveBackward(Map& map) {
     return map.moveObject(*this, neighbour(position(), away()));
 }
 
+void Player::look(Map& map) const {
+    Position tile = position();
+    map.explore(tile);
+
+    for (int distance = 0; distance < kSightDistance; ++distance) {
+        const Position next = neighbour(tile, facing_);
+        const bool wallAhead = map.at(next) == Tile::Wall;
+
+        for (const Direction side : {counterclockwise(facing_), clockwise(facing_)}) {
+            const Position beside = neighbour(tile, side);
+            map.explore(beside);
+
+            // The wall at the far side of a passage, or the corner of a dead end.
+            if (wallAhead || map.at(beside) == Tile::Floor) {
+                map.explore(neighbour(beside, facing_));
+            }
+        }
+
+        map.explore(next);
+        if (wallAhead) return;  // nothing can be seen behind it
+        tile = next;
+    }
+}
+
 void Player::add_to_inventory(const Item& item) {
     ++inventory_[item.type()];  // a type we don't have yet starts at 0
 }

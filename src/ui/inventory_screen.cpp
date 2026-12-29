@@ -25,7 +25,7 @@ std::string useItem(Player& player, ItemType type) {
 
 }  // namespace
 
-bool showInventory(Player& player) {
+bool showInventory(Player& player, std::optional<ItemType>* battlePotion) {
     constexpr int kRows = 3;
     constexpr int kColumns = 3;
     constexpr int kPerPage = kRows * kColumns;
@@ -64,6 +64,7 @@ bool showInventory(Player& player) {
         }
         mvaddstr(9, 2, message.c_str());
         mvaddstr(11, 2, "Press a number to use or wear that item.");
+        if (battlePotion) mvaddstr(12, 2, "Drinking a potion uses your turn.");
         mvaddstr(LINES - 2, 2, "Left arrow: worn");
         mvaddstr(LINES - 1, 2, "i: close");
         refresh();
@@ -72,7 +73,16 @@ bool showInventory(Player& player) {
         message.clear();
         if (key >= '1' && key <= '9') {
             const int chosen = first + (key - '1');
-            if (chosen < last) message = useItem(player, items[chosen].first);
+            if (chosen < last) {
+                const ItemType type = items[chosen].first;
+                const bool canDrink =
+                    healingOf(type) > 0 && player.health() < player.maxHealth();
+                if (battlePotion && canDrink) {
+                    *battlePotion = type;
+                    return false;
+                }
+                message = useItem(player, type);
+            }
         }
         switch (key) {
             case KEY_UP: page = std::max(page - 1, 0); break;

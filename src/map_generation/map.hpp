@@ -26,6 +26,10 @@ public:
     Tile at(Position p) const;
     void set(Position p, Tile tile);
 
+    // Which tiles the player has seen so far. A new floor starts with none.
+    bool isExplored(Position p) const;
+    void explore(Position p);
+
     const ObjectGrid& objects() const { return objects_; }
     void addObject(std::unique_ptr<MapObject> object);
 
@@ -56,6 +60,7 @@ private:
     int width_;
     int height_;
     std::vector<Tile> tiles_;  // stored row by row
+    std::vector<bool> explored_;  // one per tile, in the same order
     ObjectGrid objects_;
 };
 

@@ -11,6 +11,7 @@ Map::Map(int width, int height)
     : width_(width),
       height_(height),
       tiles_(width * height, Tile::Wall),
+      explored_(width * height, false),
       objects_(width, height) {}
 
 bool Map::contains(Position p) const {
@@ -23,6 +24,14 @@ Tile Map::at(Position p) const {
 
 void Map::set(Position p, Tile tile) {
     tiles_.at(index(p)) = tile;
+}
+
+bool Map::isExplored(Position p) const {
+    return explored_.at(index(p));
+}
+
+void Map::explore(Position p) {
+    explored_.at(index(p)) = true;
 }
 
 void Map::addObject(std::unique_ptr<MapObject> object) {

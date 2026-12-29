@@ -8,6 +8,9 @@
 #include "game_objects/item.hpp"
 #include "game_objects/map_object.hpp"
 
+// How many tiles ahead the player can see.
+constexpr int kSightDistance = 4;
+
 class Player : public Fighter, public MapObject {
 public:
     Player(Position position, std::string name, Stats stats)
@@ -24,6 +27,10 @@ public:
     // something blocks the way.
     bool moveForward(Map& map);
     bool moveBackward(Map& map);
+
+    // Marks everything the player can see from here as explored.
+    void look(Map& map) const;
+
     void add_to_inventory(const Item& item);
     const std::map<ItemType, int>& inventory() const { return inventory_; }
 

@@ -6,8 +6,9 @@
 
 namespace {
 
-// How many tiles ahead the player can see. Anything further is dark.
-constexpr int kDepth = 4;
+// How many tiles ahead to draw. Anything further is dark. The tables below need one
+// more entry than this.
+constexpr int kDepth = kSightDistance;
 
 // Walls look smaller the further away they are. These say how far a wall's edges
 // are from the edges of the view, at a distance of 0, 1, 2, 3 and 4 tiles:

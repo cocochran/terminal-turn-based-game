@@ -8,3 +8,10 @@ void showMenu(Player& player) {
     while (showEquipment(player) && showInventory(player)) {
     }
 }
+
+std::optional<ItemType> showBattleMenu(Player& player) {
+    std::optional<ItemType> potion;
+    while (showInventory(player, &potion) && showEquipment(player)) {
+    }
+    return potion;
+}

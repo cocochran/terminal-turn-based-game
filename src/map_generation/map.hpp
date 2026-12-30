@@ -51,8 +51,14 @@ public:
     // The enemies on this tile, or nullptr if there are none. They stay on the map.
     EnemyGroup* enemiesAt(Position p);
 
+    // Whether there are any enemies left on the whole floor.
+    bool hasEnemies() const;
+
     // Whether there is an exit on this tile.
     bool hasExit(Position p) const;
+
+    // Picks a random floor tile with nothing on it, not even the player.
+    Position randomEmptyTile(std::mt19937& rng) const;
 
 private:
     int index(Position p) const;

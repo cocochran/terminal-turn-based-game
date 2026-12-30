@@ -43,7 +43,8 @@ std::unique_ptr<EnemyGroup> makeGroup(Position position, int floor, std::mt19937
     return group;
 }
 
-// Builds a new floor with everything on it except the player.
+// Builds a new floor with everything on it except the player and the exit. The exit
+// only appears once every enemy is dead.
 Map makeFloor(int floor, std::mt19937& rng) {
     Map map = generateMap(31, 17, rng, 0.4);
 
@@ -59,7 +60,6 @@ Map makeFloor(int floor, std::mt19937& rng) {
     map.addObject(std::make_unique<Item>(Position{23, 13}, ItemType::MajorHealthPotion));
     map.addObject(makeGroup<Wolf>({29, 1}, floor, rng));
     map.addObject(makeGroup<Goblin>({29, 15}, floor, rng));
-    map.addObject(std::make_unique<Exit>(Position{29, 9}));
 
     return map;
 }
@@ -86,7 +86,7 @@ int main() {
     keypad(stdscr, TRUE);  // report arrow keys as KEY_UP and so on
     curs_set(0);           // hide the cursor
 
-    bool blocked = false;
+    std::string message;  // shown under the view until the next key
     while (true) {
         player.look(map);
 
@@ -98,7 +98,9 @@ int main() {
         drawFirstPersonView(map, player, top, left);
         drawCompass(player.facing(), top + kViewHeight + 1, left);
         drawMiniMap(map, player, top, left + kViewWidth + 3);
-        if (blocked) mvaddstr(top + kViewHeight + 3, left + 6, "A wall blocks the way.");
+        const int messageWidth = static_cast<int>(message.size());
+        mvaddstr(top + kViewHeight + 3, std::max(0, (COLS - messageWidth) / 2),
+                 message.c_str());
 
         mvprintw(LINES - 1, 2, "Floor %d  HP %d/%d", floor, player.health(),
                  player.maxHealth());
@@ -111,7 +113,7 @@ int main() {
         if (key == 'q') break;
 
         const Position before = player.position();
-        blocked = false;
+        bool blocked = false;
         switch (key) {
             case 'w': case KEY_UP: blocked = !player.moveForward(map); break;
             case 'a': case KEY_LEFT: player.turnLeft(); break;
@@ -120,10 +122,12 @@ int main() {
             case 'i': showMenu(player); break;
             case 'm': showMap(map, player); break;
         }
+        message = blocked ? "A wall blocks the way." : "";
 
         // Pick up everything on the player's tile.
         while (std::unique_ptr<Item> item = map.takeItem(player.position())) {
             player.add_to_inventory(*item);
+            message = "You found " + static_cast<std::string>(itemName(item->type())) + "!";
         }
 
         // Only a step starts a battle. Otherwise bumping into a wall while still on
@@ -132,7 +136,13 @@ int main() {
             if (EnemyGroup* enemies = map.enemiesAt(player.position())) {
                 runBattle(player, party, *enemies, rng);
                 if (!player.isAlive()) break;  // game over
-                if (!enemies->isAlive()) map.removeObject(*enemies);
+                if (!enemies->isAlive()) {
+                    map.removeObject(*enemies);
+                    if (!map.hasEnemies()) {
+                        map.addObject(std::make_unique<Exit>(map.randomEmptyTile(rng)));
+                        message = "All enemies are dead. An exit has opened!";
+                    }
+                }
             }
         }
 

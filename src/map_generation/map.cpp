@@ -77,11 +77,35 @@ EnemyGroup* Map::enemiesAt(Position p) {
     return nullptr;
 }
 
+bool Map::hasEnemies() const {
+    for (int y = 0; y < height_; ++y) {
+        for (int x = 0; x < width_; ++x) {
+            for (const auto& object : objects_.at({x, y})) {
+                if (dynamic_cast<const EnemyGroup*>(object.get())) return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool Map::hasExit(Position p) const {
     for (const auto& object : objects_.at(p)) {
         if (dynamic_cast<const Exit*>(object.get())) return true;
     }
     return false;
+}
+
+Position Map::randomEmptyTile(std::mt19937& rng) const {
+    std::vector<Position> empty;
+    for (int y = 0; y < height_; ++y) {
+        for (int x = 0; x < width_; ++x) {
+            const Position p{x, y};
+            if (at(p) == Tile::Floor && objects_.at(p).empty()) empty.push_back(p);
+        }
+    }
+
+    std::uniform_int_distribution<std::size_t> indexes(0, empty.size() - 1);
+    return empty[indexes(rng)];
 }
 
 int Map::index(Position p) const {

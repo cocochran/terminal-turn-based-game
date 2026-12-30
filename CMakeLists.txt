@@ -39,6 +39,7 @@ else()
 endif()
 
 add_executable(crawler
+  src/game_objects/group.cpp
   src/game_objects/item.cpp
   src/game_objects/player.cpp
   src/main.cpp
@@ -49,6 +50,7 @@ add_executable(crawler
   src/ui/first_person_view.cpp
   src/ui/inventory_screen.cpp
   src/ui/keyboard.cpp
+  src/ui/map_screen.cpp
   src/ui/menu.cpp
 )
 # Includes are written from src, e.g. "game_objects/player.hpp".

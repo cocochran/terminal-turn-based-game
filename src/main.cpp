@@ -1,59 +1,50 @@
 #include <curses.h>
 
+#include <algorithm>
 #include <clocale>
 #include <iostream>
 #include <memory>
 #include <random>
+#include <string>
 #include <utility>
 
 #include "game_objects/enemy.hpp"
+#include "game_objects/enemy_group.hpp"
 #include "game_objects/exit.hpp"
+#include "game_objects/group.hpp"
 #include "game_objects/item.hpp"
 #include "game_objects/player.hpp"
 #include "map_generation/map.hpp"
 #include "ui/battle.hpp"
 #include "ui/first_person_view.hpp"
 #include "ui/keyboard.hpp"
+#include "ui/map_screen.hpp"
 #include "ui/menu.hpp"
-
-// An arrow pointing the way the player is facing.
-char facingSymbol(Direction direction) {
-    switch (direction) {
-        case Direction::North: return '^';
-        case Direction::East: return '>';
-        case Direction::South: return 'v';
-        case Direction::West: return '<';
-    }
-    return '?';
-}
-
-// Shows the explored part of the floor from above. Each tile is two characters
-// wide, because terminal characters are about twice as tall as they are wide.
-void drawMap(const Map& map, const Player& player) {
-    for (int y = 0; y < map.height(); ++y) {
-        move(y, 0);  // curses takes the row first, then the column
-        for (int x = 0; x < map.width(); ++x) {
-            if (!map.isExplored({x, y})) {
-                addstr("  ");
-            } else if (const MapObject* object = map.objects().topAt({x, y})) {
-                addch(object->symbol());
-                addch(' ');
-            } else {
-                addstr(map.at({x, y}) == Tile::Wall ? "##" : ". ");
-            }
-        }
-    }
-
-    // The arrow goes in the second half of the player's tile.
-    const Position p = player.position();
-    mvaddch(p.y, p.x * 2 + 1, facingSymbol(player.facing()));
-}
 
 // Where the player starts on every floor.
 constexpr Position kStart{1, 1};
 
+// The most enemies that can be in one group on this floor.
+int maxGroupSize(int floor) {
+    if (floor <= 2) return 1;
+    if (floor <= 5) return 2;
+    if (floor <= 8) return 3;
+    return 4;
+}
+
+// Makes a group of one kind of enemy, with a random size that suits the floor.
+template <typename Kind>
+std::unique_ptr<EnemyGroup> makeGroup(Position position, int floor, std::mt19937& rng) {
+    std::uniform_int_distribution<int> sizes(1, maxGroupSize(floor));
+    const int size = sizes(rng);
+
+    auto group = std::make_unique<EnemyGroup>(position, std::make_unique<Kind>());
+    for (int i = 1; i < size; ++i) group->addEnemy(std::make_unique<Kind>());
+    return group;
+}
+
 // Builds a new floor with everything on it except the player.
-Map makeFloor(std::mt19937& rng) {
+Map makeFloor(int floor, std::mt19937& rng) {
     Map map = generateMap(31, 17, rng, 0.4);
 
     // Fixed places for now. Tiles with two odd coordinates are always floor.
@@ -66,8 +57,8 @@ Map makeFloor(std::mt19937& rng) {
     map.addObject(std::make_unique<Item>(Position{21, 5}, ItemType::Boots));
     map.addObject(std::make_unique<Item>(Position{9, 9}, ItemType::MinorHealthPotion));
     map.addObject(std::make_unique<Item>(Position{23, 13}, ItemType::MajorHealthPotion));
-    map.addObject(std::make_unique<Wolf>(Position{29, 1}));
-    map.addObject(std::make_unique<Goblin>(Position{29, 15}));
+    map.addObject(makeGroup<Wolf>({29, 1}, floor, rng));
+    map.addObject(makeGroup<Goblin>({29, 15}, floor, rng));
     map.addObject(std::make_unique<Exit>(Position{29, 9}));
 
     return map;
@@ -75,8 +66,8 @@ Map makeFloor(std::mt19937& rng) {
 
 int main() {
     std::mt19937 rng(std::random_device{}());
-    Map map = makeFloor(rng);
     int floor = 1;
+    Map map = makeFloor(floor, rng);
 
     // The map owns the player. We keep a reference so we can tell it to move.
     const Stats baseStats{
@@ -84,6 +75,9 @@ int main() {
     auto newPlayer = std::make_unique<Player>(kStart, "Player", baseStats);
     Player& player = *newPlayer;
     map.addObject(std::move(newPlayer));
+
+    Group party;  // companions will join this too
+    party.add(&player);
 
     std::setlocale(LC_ALL, "");  // ncurses needs this to draw non-ASCII characters
     initscr();             // take over the terminal
@@ -97,24 +91,20 @@ int main() {
         player.look(map);
 
         erase();
-        drawMap(map, player);
 
-        // The first-person view goes to the right of the map.
-        const int viewLeft = map.width() * 2 + 2;
-        const bool viewFits = COLS >= viewLeft + kViewWidth;
-        if (viewFits) {
-            drawFirstPersonView(map, player, 0, viewLeft);
-            drawCompass(player.facing(), kViewHeight + 1, viewLeft);
-        }
+        // The view goes in the middle, with room below it for the lines of text.
+        const int top = std::max(0, (LINES - kViewHeight - 7) / 2);
+        const int left = std::max(0, (COLS - kViewWidth) / 2);
+        drawFirstPersonView(map, player, top, left);
+        drawCompass(player.facing(), top + kViewHeight + 1, left);
+        drawMiniMap(map, player, top, left + kViewWidth + 3);
+        if (blocked) mvaddstr(top + kViewHeight + 3, left + 6, "A wall blocks the way.");
 
-        mvaddstr(map.height(), 0, "Forward: up or w. Turn: left/right or a, d. Menu: i. Quit: q.");
-        mvprintw(map.height() + 1, 0, "Floor %d.  HP %d/%d", floor, player.health(),
+        mvprintw(LINES - 1, 2, "Floor %d  HP %d/%d", floor, player.health(),
                  player.maxHealth());
-        if (blocked) mvaddstr(map.height() + 2, 0, "A wall blocks the way.");
-        if (!viewFits) {
-            mvprintw(map.height() + 3, 0, "Widen the window to %d columns for the 3D view.",
-                     viewLeft + kViewWidth);
-        }
+        const std::string help = "Arrow keys: move   m: map   i: menu   q: quit";
+        mvaddstr(LINES - 1, std::max(0, COLS - static_cast<int>(help.size()) - 2),
+                 help.c_str());
         refresh();  // nothing appears on screen until this
 
         const int key = readKey();  // waits for a key
@@ -128,6 +118,7 @@ int main() {
             case 's': case KEY_DOWN: blocked = !player.moveBackward(map); break;
             case 'd': case KEY_RIGHT: player.turnRight(); break;
             case 'i': showMenu(player); break;
+            case 'm': showMap(map, player); break;
         }
 
         // Pick up everything on the player's tile.
@@ -136,12 +127,12 @@ int main() {
         }
 
         // Only a step starts a battle. Otherwise bumping into a wall while still on
-        // the enemy's tile would start it again.
+        // the enemies' tile would start it again.
         if (player.position() != before) {
-            if (Enemy* enemy = map.enemyAt(player.position())) {
-                runBattle(player, *enemy, rng);
+            if (EnemyGroup* enemies = map.enemiesAt(player.position())) {
+                runBattle(player, party, *enemies, rng);
                 if (!player.isAlive()) break;  // game over
-                if (!enemy->isAlive()) map.removeObject(*enemy);
+                if (!enemies->isAlive()) map.removeObject(*enemies);
             }
         }
 
@@ -149,9 +140,9 @@ int main() {
         // destroys everything still on it.
         if (map.hasExit(player.position())) {
             std::unique_ptr<MapObject> traveller = map.removeObject(player);
-            map = makeFloor(rng);
-            map.addObject(std::move(traveller), kStart);
             ++floor;
+            map = makeFloor(floor, rng);
+            map.addObject(std::move(traveller), kStart);
         }
     }
 

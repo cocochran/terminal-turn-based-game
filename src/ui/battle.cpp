@@ -33,27 +33,38 @@ void drawCentred(int row, int middle, const std::string& text) {
 }
 
 // Splits the screen into equal columns, one per enemy, and puts each enemy in the
-// middle of its own. That keeps them symmetrical however many there are.
-void drawEnemies(const std::vector<const Fighter*>& enemies) {
-    const int count = static_cast<int>(enemies.size());
-    const int row = (LINES - 10) / 2;  // halfway down the space above the log
+// middle of its own. That keeps them symmetrical however many there are. The dead
+// keep their place, so nobody jumps around. A target, if there is one, is marked.
+void drawEnemies(const Group& enemies, const Fighter* target) {
+    const int count = static_cast<int>(enemies.members().size());
+    const int row = (LINES - 13) / 2;  // halfway down the space above the log
 
     for (int i = 0; i < count; ++i) {
         const int middle = COLS * (2 * i + 1) / (2 * count);
-        drawCentred(row - 1, middle, enemies[i]->name());
+        const Fighter* enemy = enemies.members()[i];
+
+        if (enemy == target) {
+            attron(A_REVERSE);
+            drawCentred(row - 1, middle, "> " + enemies.nameOf(*enemy) + " <");
+            attroff(A_REVERSE);
+        } else {
+            drawCentred(row - 1, middle, enemies.nameOf(*enemy));
+        }
         move(row, std::max(0, middle - (kBarWidth + 2) / 2));  // + 2 for the brackets
-        drawHealthBar(*enemies[i]);
+        drawHealthBar(*enemy);
     }
 }
 
 // The log holds what happened in the last round, one line per action.
-void drawBattle(const Player& player, const std::vector<const Fighter*>& enemies,
-                const std::vector<std::string>& log, const std::string& message) {
+void drawBattle(const Player& player, const Group& enemies,
+                const std::vector<std::string>& log, const std::string& message,
+                const Fighter* target = nullptr) {
     erase();
     mvaddstr(1, 2, "BATTLE");
-    drawEnemies(enemies);
+    drawEnemies(enemies, target);
 
-    int row = LINES - 10;
+    // The last line always lands in the same place, just above the message.
+    int row = LINES - 8 - static_cast<int>(log.size());
     for (const std::string& line : log) drawCentred(row++, COLS / 2, line);
     drawCentred(LINES - 7, COLS / 2, message);
 
@@ -84,21 +95,49 @@ void drawButtons(int selected) {
         mvaddstr(top + 2, x, "+------------+");
         if (i == selected) attroff(A_REVERSE);
     }
+}
 
-    // On the right, because the player's health is in the left corner.
-    const std::string help = "Left/right: choose   Enter: confirm   x: leave (debug)";
+// Goes on the right, because the player's health is in the left corner.
+void drawHelp(const std::string& help) {
     mvaddstr(LINES - 1, std::max(0, COLS - static_cast<int>(help.size()) - 2), help.c_str());
 }
 
+// Lets the player pick a living enemy, starting from the one they picked last time.
+// Returns nullptr if they go back instead.
+Fighter* chooseTarget(const Player& player, const Group& enemies,
+                      const std::vector<std::string>& log, const Fighter* lastTarget) {
+    const std::vector<Fighter*> choices = enemies.living();
+    if (choices.size() == 1) return choices.front();  // nothing to choose
+
+    const auto last = std::find(choices.begin(), choices.end(), lastTarget);
+    int chosen = last == choices.end() ? 0 : static_cast<int>(last - choices.begin());
+
+    while (true) {
+        drawBattle(player, enemies, log, "Attack which enemy?", choices[chosen]);
+        drawButtons(kAttack);
+        drawHelp("Left/right: choose   Enter: confirm   x: go back");
+        refresh();
+
+        const int key = readKey();
+        if (key == 'x') return nullptr;
+        if (isEnter(key)) return choices[chosen];
+        if (key == KEY_LEFT || key == 'a') chosen = std::max(chosen - 1, 0);
+        if (key == KEY_RIGHT || key == 'd') {
+            chosen = std::min(chosen + 1, static_cast<int>(choices.size()) - 1);
+        }
+    }
+}
+
 // Waits for the player to choose an action. Returns nothing if they leave instead.
-// The selected button is remembered from one round to the next.
-std::optional<Action> choosePlayerAction(Player& player, Fighter& enemy,
+// The selected button and the target are remembered from one round to the next.
+std::optional<Action> choosePlayerAction(Player& player, const Group& enemies,
                                          const std::vector<std::string>& log,
-                                         int& selected) {
+                                         int& selected, Fighter*& lastTarget) {
     std::string message;
     while (true) {
-        drawBattle(player, {&enemy}, log, message);
+        drawBattle(player, enemies, log, message);
         drawButtons(selected);
+        drawHelp("Left/right: choose   Enter: confirm   x: leave (debug)");
         refresh();
 
         const int key = readKey();
@@ -111,7 +150,12 @@ std::optional<Action> choosePlayerAction(Player& player, Fighter& enemy,
         if (!isEnter(key)) continue;
 
         switch (selected) {
-            case kAttack: return Action{ActionType::Attack, &player, &enemy};
+            case kAttack:
+                if (Fighter* target = chooseTarget(player, enemies, log, lastTarget)) {
+                    lastTarget = target;
+                    return Action{ActionType::Attack, &player, target};
+                }
+                break;
             case kItem:
                 if (const std::optional<ItemType> potion = showBattleMenu(player)) {
                     return Action{ActionType::Drink, &player, &player, *potion};
@@ -122,6 +166,13 @@ std::optional<Action> choosePlayerAction(Player& player, Fighter& enemy,
             case kGuard: message = "You can't guard yet."; break;
         }
     }
+}
+
+// Decides what an enemy does this round. For now, all of them attack someone at random.
+Action chooseEnemyAction(Fighter* enemy, const Group& party, std::mt19937& rng) {
+    const std::vector<Fighter*> targets = party.living();
+    std::uniform_int_distribution<std::size_t> pick(0, targets.size() - 1);
+    return {ActionType::Attack, enemy, targets[pick(rng)]};
 }
 
 // Puts the actions in a queue, those of the fastest fighters first.
@@ -147,12 +198,21 @@ std::queue<Action> makeQueue(const std::vector<Action>& actions, std::mt19937& r
 }
 
 // Carries out one action, and returns a line describing it.
-std::string resolve(const Action& action, Player& player) {
+std::string resolve(const Action& action, Player& player, const Group& party,
+                    const Group& enemies) {
     switch (action.type) {
         case ActionType::Attack: {
+            // Each attack crosses from one side to the other.
+            const bool byEnemy = enemies.contains(*action.actor);
+            const std::string actor = (byEnemy ? enemies : party).nameOf(*action.actor);
+            const std::string target = (byEnemy ? party : enemies).nameOf(*action.target);
+
+            // Whoever they were aiming at died earlier this round.
+            if (!action.target->isAlive()) {
+                return actor + " attacks " + target + ", who is already dead.";
+            }
             const int damage = action.actor->attack(action.target);
-            return action.actor->name() + " hits " + action.target->name() + " for " +
-                   std::to_string(damage) + ".";
+            return actor + " hits " + target + " for " + std::to_string(damage) + ".";
         }
         case ActionType::Drink: {  // only the player carries items
             const int healed = player.drink(action.item);
@@ -165,34 +225,41 @@ std::string resolve(const Action& action, Player& player) {
 
 }  // namespace
 
-void runBattle(Player& player, Fighter& enemy, std::mt19937& rng) {
+void runBattle(Player& player, const Group& party, const Group& enemies,
+               std::mt19937& rng) {
     std::vector<std::string> log;
     int selected = kAttack;
+    Fighter* lastTarget = nullptr;
 
-    while (player.isAlive() && enemy.isAlive()) {
-        // Decision stage: everyone chooses an action, the enemy before the player.
+    while (player.isAlive() && enemies.isAlive()) {
+        // Decision stage: everyone chooses an action, the enemies before the player.
         std::vector<Action> actions;
-        actions.push_back({ActionType::Attack, &enemy, &player});
+        for (Fighter* enemy : enemies.living()) {
+            actions.push_back(chooseEnemyAction(enemy, party, rng));
+        }
 
-        const std::optional<Action> choice = choosePlayerAction(player, enemy, log, selected);
+        const std::optional<Action> choice =
+            choosePlayerAction(player, enemies, log, selected, lastTarget);
         if (!choice) return;
         actions.push_back(*choice);
 
         std::queue<Action> queue = makeQueue(actions, rng);
 
-        // Resolution stage: play the actions one by one until none are left.
+        // Resolution stage: play the actions one by one until none are left, or until
+        // the player dies.
         log.clear();
-        while (!queue.empty()) {
+        while (!queue.empty() && player.isAlive()) {
             const Action action = queue.front();
             queue.pop();
             if (!action.actor->isAlive()) continue;  // died before their turn came
-            log.push_back(resolve(action, player));
+            log.push_back(resolve(action, player, party, enemies));
         }
     }
 
-    const Fighter& loser = player.isAlive() ? enemy : player;
+    const std::string result =
+        player.isAlive() ? "You win!" : player.name() + " is defeated.";
     do {
-        drawBattle(player, {&enemy}, log, loser.name() + " is defeated. Press Enter.");
+        drawBattle(player, enemies, log, result + " Press Enter.");
         refresh();
     } while (!isEnter(readKey()));
 }

@@ -4,7 +4,7 @@
 #include <array>
 #include <utility>
 
-#include "game_objects/enemy.hpp"
+#include "game_objects/enemy_group.hpp"
 #include "game_objects/exit.hpp"
 
 Map::Map(int width, int height)
@@ -70,9 +70,9 @@ std::unique_ptr<Item> Map::takeItem(Position p) {
     return nullptr;
 }
 
-Enemy* Map::enemyAt(Position p) {
+EnemyGroup* Map::enemiesAt(Position p) {
     for (const auto& object : objects_.at(p)) {
-        if (Enemy* enemy = dynamic_cast<Enemy*>(object.get())) return enemy;
+        if (EnemyGroup* group = dynamic_cast<EnemyGroup*>(object.get())) return group;
     }
     return nullptr;
 }

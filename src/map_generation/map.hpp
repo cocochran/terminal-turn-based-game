@@ -8,7 +8,7 @@
 #include "game_objects/map_object.hpp"
 #include "map_generation/object_grid.hpp"
 
-class Enemy;
+class EnemyGroup;
 
 enum class Tile { Wall, Floor };
 
@@ -48,8 +48,8 @@ public:
     // there are none.
     std::unique_ptr<Item> takeItem(Position p);
 
-    // The enemy on this tile, or nullptr if there is none. It stays on the map.
-    Enemy* enemyAt(Position p);
+    // The enemies on this tile, or nullptr if there are none. They stay on the map.
+    EnemyGroup* enemiesAt(Position p);
 
     // Whether there is an exit on this tile.
     bool hasExit(Position p) const;
